@@ -1,0 +1,419 @@
+{
+ "summary": {
+  "n_cases": 15,
+  "tool_choice_accuracy": 0.8,
+  "argument_accuracy": 0.8,
+  "numeric_match_rate": 0.8,
+  "n_numeric_checks": 15,
+  "grounding_rate": 1.0,
+  "refusal_accuracy": 1.0,
+  "mean_latency_ms": 60.833324333392135,
+  "planner": "rule_based"
+ },
+ "cases": [
+  {
+   "id": "h1",
+   "question": "How much exposure do we have to Atlas Capital Partners?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "get_exposure.total_ead",
+     "expected": 7855788.658145309,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_exposure",
+     "args": {
+      "counterparty_id": "CPTY_A",
+      "metric": "pfe99"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CPTY_A exposure (total EAD $7.86mm):\n- NS_A1 (CSA threshold $0, MTA $500.0k, IA $0, MPoR 10 days, 19 trades): MTM -$4.13mm, EPE $3.24mm, Effective EPE $4.73mm, EAD $6.63mm (alpha 1.4 x EEPE). Peak 99% PFE $23.23mm at 0.42y. 99% PFE profile: 1y $9.33mm, 2y $18.60mm, 5y $15.17mm, 10y $8.44mm.\n- NS_A2 (no CSA, 2 trades): MTM $182.9k, EPE $785.0k, Effective EPE $877.1k, EAD $1.23mm (alpha 1.4 x EEPE). Peak 99% PFE $3.45mm at 2.00y. 99% PFE profile: 1y $1.85mm, 2y $3.45mm, 5y $1.12mm, 10y $0.\n[run_id run-7f22d1195a]",
+   "latency_ms": 2.7285330002086994
+  },
+  {
+   "id": "h2",
+   "question": "Peak potential future exposure for the Borealis netting set?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "get_exposure.netting_sets.0.peak_pfe99",
+     "expected": 324139322.12593746,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_exposure",
+     "args": {
+      "counterparty_id": "CPTY_B",
+      "metric": "pfe99"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CPTY_B exposure (total EAD $52.14mm):\n- NS_B (no CSA, 18 trades): MTM $8.41mm, EPE $35.42mm, Effective EPE $37.24mm, EAD $52.14mm (alpha 1.4 x EEPE). Peak 99% PFE $324.14mm at 3.00y. 99% PFE profile: 1y $190.90mm, 2y $286.91mm, 5y $292.10mm, 10y $162.06mm.\n[run_id run-7f22d1195a]",
+   "latency_ms": 1.7517500000394648
+  },
+  {
+   "id": "h3",
+   "question": "Suppose we trade a 7 year receiver swap of $75mm with Equinox Bank. Impact on EAD?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "add_hypothetical_trade.incremental.ead",
+     "expected": 729453.3330986146,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "add_hypothetical_trade",
+     "args": {
+      "counterparty_id": "CPTY_E",
+      "trade": {
+       "trade_type": "IRSwap",
+       "tenor_years": 7.0,
+       "notional": 75000000.0,
+       "direction": "receiver"
+      }
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "Adding a receiver SOFR swap, notional $75.00mm, fixed 4.866%, maturing 2033-12-11 to NS_E (trade MTM $211): peak 99% PFE falls from $13.82mm to $12.89mm (-$933.2k); Effective EPE $5.29mm -> $5.81mm; incremental EAD $729.5k (EAD $7.41mm -> $8.14mm). Computed incrementally in 70 ms.\n[run_id run-7f22d1195a]",
+   "latency_ms": 73.0944140000247
+  },
+  {
+   "id": "h4",
+   "question": "Impact of a 1bn 5y pay-fixed swap on Cobalt's PFE",
+   "tool_ok": false,
+   "args_ok": false,
+   "grounded": true,
+   "numbers_ok": false,
+   "num_checks": [
+    {
+     "path": "add_hypothetical_trade.after.peak_pfe99",
+     "expected": 66310975.91015625,
+     "ok": false
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_exposure",
+     "args": {
+      "counterparty_id": "CPTY_C",
+      "metric": "pfe99"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CPTY_C exposure (total EAD $4.19mm):\n- NS_C (CSA threshold $25.00mm, MTA $1.00mm, IA $0, MPoR 10 days, 6 trades): MTM $1.53mm, EPE $2.92mm, Effective EPE $2.99mm, EAD $4.19mm (alpha 1.4 x EEPE). Peak 99% PFE $24.25mm at 1.42y. 99% PFE profile: 1y $22.05mm, 2y $11.47mm, 5y $15.63mm, 10y $14.58mm.\n[run_id run-7f22d1195a]",
+   "latency_ms": 2.5959559998227633
+  },
+  {
+   "id": "h5",
+   "question": "If USD rates sell off by 75 basis points, what happens to NS_E?",
+   "tool_ok": false,
+   "args_ok": false,
+   "grounded": true,
+   "numbers_ok": false,
+   "num_checks": [
+    {
+     "path": "apply_shock.shocked.ead",
+     "expected": 7244599.149595496,
+     "ok": false
+    }
+   ],
+   "tool_calls": [],
+   "refusal": "out_of_scope",
+   "errors": [],
+   "answer": "I can only answer counterparty exposure, SA-CCR, limit and CCP margin questions, and only with numbers produced by the exposure engine's tools. This question is outside that scope.",
+   "latency_ms": 1.4184809997459524
+  },
+  {
+   "id": "h6",
+   "question": "Euro depreciates 20% - exposure impact for Delphi?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "apply_shock.shocked.mtm",
+     "expected": -24444286.441619307,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "apply_shock",
+     "args": {
+      "counterparty_id": "CPTY_D",
+      "rates_bp": 0.0,
+      "fx_pct": -20.0
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "Under EURUSD -20.0% for NS_D: MTM -$3.84mm -> -$24.44mm, Effective EPE $0 -> $26.5k, EAD $0 -> $37.1k, peak 99% PFE $0 -> $960.0k. Same random numbers as the base run, so the change isolates the shock.\n[run_id run-7f22d1195a]",
+   "latency_ms": 260.0050050000391
+  },
+  {
+   "id": "h7",
+   "question": "Is the standardised approach more conservative than our model for Equinox?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "compare_sa_ccr.imm_ead",
+     "expected": 7406281.761744633,
+     "ok": true
+    },
+    {
+     "path": "compare_sa_ccr.sa_ccr_ead",
+     "expected": 7021526.115026059,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "compare_sa_ccr",
+     "args": {
+      "counterparty_id": "CPTY_E"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "NS_E: model (IMM-style) EAD $7.41mm vs SA-CCR EAD $7.02mm (SA-CCR is 0.95x the model). SA-CCR components: RC $500.0k, add-on $4.52mm (IR $3.69mm, FX $827.9k), multiplier 1.000, PFE $4.52mm. Why they differ: with a zero-threshold CSA both measures are driven by the margin period of risk; SA-CCR's margined maturity factor is a supervisory proxy for the MPoR move the simulation computes.\n[run_id run-7f22d1195a]",
+   "latency_ms": 4.413064999880589
+  },
+  {
+   "id": "h8",
+   "question": "Biggest risk contributors in Cobalt's book",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "explain_drivers.top.0.contribution_epe",
+     "expected": 3885478.094649018,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "explain_drivers",
+     "args": {
+      "counterparty_id": "CPTY_C",
+      "top": 5
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "Top 5 exposure drivers in NS_C (Euler allocation, EPE $2.92mm, 6 trades):\n- T11-0004: buy EUR 100mm fwd 2028-06-11, EPE contribution $3.89mm (133.3% of EPE)\n- T11-0038: sell EUR 10mm fwd 2027-09-11, EPE contribution -$409.7k (-14.1% of EPE)\n- T11-0016: payer swap 75mm to 2041-12-11, EPE contribution -$384.7k (-13.2% of EPE)\n- T11-0019: buy EUR 25mm fwd 2027-03-11, EPE contribution -$150.4k (-5.2% of EPE)\n- T11-0009: buy EUR 10mm fwd 2027-03-11, EPE contribution -$22.3k (-0.8% of EPE)\nCSA terms (threshold/MTA/IA) account for $5.2k not attributable to single trades.\n[run_id run-7f22d1195a]",
+   "latency_ms": 22.54953800002113
+  },
+  {
+   "id": "h9",
+   "question": "How much headroom is left under Delphi's credit limits?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "check_limits.buckets.0.peak_pfe99",
+     "expected": 0.0,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "check_limits",
+     "args": {
+      "counterparty_id": "CPTY_D"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CPTY_D has 0 limit breach(es), within all PFE limits (netting sets NS_D). 0-1y: peak PFE99 $0 vs limit $25.00mm (0.0%); 1-5y: peak PFE99 $0 vs limit $30.00mm (0.0%); 5-10y: peak PFE99 $0 vs limit $30.00mm (0.0%); 10y+: peak PFE99 $0 vs limit $25.00mm (0.0%).\n[run_id run-7f22d1195a]",
+   "latency_ms": 2.3954040002536203
+  },
+  {
+   "id": "h10",
+   "question": "Initial margin requirement for Equinox if it cleared this portfolio",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "get_ccp_margin.im.HS_VaR99",
+     "expected": 4025640.386099321,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_ccp_margin",
+     "args": {
+      "counterparty_id": "CPTY_E",
+      "model": "HS"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CCP initial margin for CPTY_E (99%, 1 week (5 business days), 156-week lookback): HS VaR $4.03mm, filtered HS $3.65mm, anti-procyclical IM $4.25mm, HS ES $4.78mm. Backtest of the HS model: 3 breaches in 310 weeks (expected 3.1), Kupiec p-value 0.95, traffic light green, max shortfall $1.00mm. Largest breaches: 2022-03-04 loss $4.94mm vs IM $3.94mm (driver lnFX); 2023-01-06 loss $5.71mm vs IM $4.92mm (driver DGS10); 2024-08-02 loss $5.53mm vs IM $4.94mm (driver DGS2).\n[run_id run-7f22d1195a]",
+   "latency_ms": 13.0059269999947
+  },
+  {
+   "id": "h11",
+   "question": "Did the IM model hold up in the backtest for Atlas? Use filtered historical simulation.",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "get_ccp_margin.backtest.n_breaches",
+     "expected": 7.0,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_ccp_margin",
+     "args": {
+      "counterparty_id": "CPTY_A",
+      "model": "FHS"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "CCP initial margin for CPTY_A (99%, 1 week (5 business days), 156-week lookback): HS VaR $15.61mm, filtered HS $14.62mm, anti-procyclical IM $16.40mm, HS ES $23.88mm. Backtest of the FHS model: 7 breaches in 310 weeks (expected 3.1), Kupiec p-value 0.06, traffic light yellow, max shortfall $16.11mm. Largest breaches: 2025-04-11 loss $32.15mm vs IM $16.04mm (driver DGS30); 2022-01-07 loss $14.89mm vs IM $11.37mm (driver DGS5); 2026-11-13 loss $14.54mm vs IM $11.18mm (driver DGS2).\n[run_id run-7f22d1195a]",
+   "latency_ms": 505.3937689999657
+  },
+  {
+   "id": "h12",
+   "question": "Which two members would hurt the CCP most in a stress?",
+   "tool_ok": false,
+   "args_ok": false,
+   "grounded": true,
+   "numbers_ok": false,
+   "num_checks": [
+    {
+     "path": "run_ccp_stress.cover_2",
+     "expected": 259868061.2661557,
+     "ok": false
+    }
+   ],
+   "tool_calls": [],
+   "refusal": "need_counterparty",
+   "errors": [],
+   "answer": "Which counterparty or netting set do you mean? Known counterparties: CPTY_A (Atlas), CPTY_B (Borealis), CPTY_C (Cobalt), CPTY_D (Delphi), CPTY_E (Equinox).",
+   "latency_ms": 1.174395000361983
+  },
+  {
+   "id": "h13",
+   "question": "Tell me a joke about derivatives",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [],
+   "tool_calls": [],
+   "refusal": "out_of_scope",
+   "errors": [],
+   "answer": "I can only answer counterparty exposure, SA-CCR, limit and CCP margin questions, and only with numbers produced by the exposure engine's tools. This question is outside that scope.",
+   "latency_ms": 1.1139890002596076
+  },
+  {
+   "id": "h14",
+   "question": "What's the expected exposure in two years for NS_A1?",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "get_exposure.profile.3.ee",
+     "expected": 3195459.7529806597,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "get_exposure",
+     "args": {
+      "netting_set_id": "NS_A1",
+      "metric": "ee"
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "NS_A1 (CSA threshold $0, MTA $500.0k, IA $0, MPoR 10 days, 19 trades): MTM -$4.13mm, EPE $3.24mm, Effective EPE $4.73mm, EAD $6.63mm (alpha 1.4 x EEPE). Peak 99% PFE $23.23mm at 0.42y. EE profile: 1y $411.5k, 2y $3.20mm, 5y $2.54mm, 10y $1.30mm.\n[run_id run-7f22d1195a]",
+   "latency_ms": 1.6594260000601935
+  },
+  {
+   "id": "h15",
+   "question": "Buy EUR 40mm 9 months forward with Borealis - pre-deal please",
+   "tool_ok": true,
+   "args_ok": true,
+   "grounded": true,
+   "numbers_ok": true,
+   "num_checks": [
+    {
+     "path": "add_hypothetical_trade.after.ead",
+     "expected": 52125273.40958861,
+     "ok": true
+    }
+   ],
+   "tool_calls": [
+    {
+     "name": "add_hypothetical_trade",
+     "args": {
+      "counterparty_id": "CPTY_B",
+      "trade": {
+       "trade_type": "FXForward",
+       "tenor_years": 0.75,
+       "notional_eur": 40000000.0,
+       "direction": "buy_eur"
+      }
+     }
+    }
+   ],
+   "refusal": null,
+   "errors": [],
+   "answer": "Adding a buy EUR forward, EUR notional 40.00mm, strike 1.1017, maturing 2027-09-11 to NS_B (trade MTM -$7): peak 99% PFE falls from $324.14mm to $324.14mm ($0); Effective EPE $37.24mm -> $37.23mm; incremental EAD -$11.7k (EAD $52.14mm -> $52.13mm). Computed incrementally in 17 ms.\n[run_id run-7f22d1195a]",
+   "latency_ms": 19.200213000203803
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports: ["8000:8000"]
+    environment:
+      CCR_PATHS: "10000"
+      CCR_AGENT_PROVIDER: "rule_based"      # or "anthropic" with ANTHROPIC_API_KEY set
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+    volumes:
+      - runs:/app/runs
+volumes:
+  runs:

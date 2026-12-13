@@ -1,0 +1,65 @@
+# Hold-out paraphrases: written after the planner was frozen and NOT used to tune it.
+# Results are reported as-is in docs/model_validation.md.
+- id: h1
+  question: "How much exposure do we have to Atlas Capital Partners?"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_A}}]
+  numbers: {get_exposure: [total_ead]}
+- id: h2
+  question: "Peak potential future exposure for the Borealis netting set?"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_B}}]
+  numbers: {get_exposure: ["netting_sets.0.peak_pfe99"]}
+- id: h3
+  question: "Suppose we trade a 7 year receiver swap of $75mm with Equinox Bank. Impact on EAD?"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_E, trade: {trade_type: IRSwap, tenor_years: 7, notional: 75000000, direction: receiver}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["incremental.ead"]}
+- id: h4
+  question: "Impact of a 1bn 5y pay-fixed swap on Cobalt's PFE"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_C, trade: {trade_type: IRSwap, tenor_years: 5, notional: 1000000000, direction: payer}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["after.peak_pfe99"]}
+- id: h5
+  question: "If USD rates sell off by 75 basis points, what happens to NS_E?"
+  tools: [{name: apply_shock, args: {netting_set_id: NS_E, rates_bp: 75}}]
+  numbers: {apply_shock: ["shocked.ead"]}
+- id: h6
+  question: "Euro depreciates 20% - exposure impact for Delphi?"
+  tools: [{name: apply_shock, args: {counterparty_id: CPTY_D, fx_pct: -20}}]
+  numbers: {apply_shock: ["shocked.mtm"]}
+- id: h7
+  question: "Is the standardised approach more conservative than our model for Equinox?"
+  tools: [{name: compare_sa_ccr, args: {counterparty_id: CPTY_E}}]
+  numbers: {compare_sa_ccr: [imm_ead, sa_ccr_ead]}
+- id: h8
+  question: "Biggest risk contributors in Cobalt's book"
+  tools: [{name: explain_drivers, args: {counterparty_id: CPTY_C}}]
+  numbers: {explain_drivers: ["top.0.contribution_epe"]}
+- id: h9
+  question: "How much headroom is left under Delphi's credit limits?"
+  tools: [{name: check_limits, args: {counterparty_id: CPTY_D}}]
+  numbers: {check_limits: ["buckets.0.peak_pfe99"]}
+- id: h10
+  question: "Initial margin requirement for Equinox if it cleared this portfolio"
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_E}}]
+  numbers: {get_ccp_margin: ["im.HS_VaR99"]}
+- id: h11
+  question: "Did the IM model hold up in the backtest for Atlas? Use filtered historical simulation."
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_A, model: FHS}}]
+  numbers: {get_ccp_margin: ["backtest.n_breaches"]}
+- id: h12
+  question: "Which two members would hurt the CCP most in a stress?"
+  tools: [{name: run_ccp_stress, args: {}}]
+  numbers: {run_ccp_stress: [cover_2]}
+- id: h13
+  question: "Tell me a joke about derivatives"
+  tools: []
+  refusal: out_of_scope
+- id: h14
+  question: "What's the expected exposure in two years for NS_A1?"
+  tools: [{name: get_exposure, args: {netting_set_id: NS_A1, metric: ee}}]
+  numbers: {get_exposure: ["profile.3.ee"]}
+- id: h15
+  question: "Buy EUR 40mm 9 months forward with Borealis - pre-deal please"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_B, trade: {trade_type: FXForward, tenor_years: 0.75, notional_eur: 40000000, direction: buy_eur}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["after.ead"]}

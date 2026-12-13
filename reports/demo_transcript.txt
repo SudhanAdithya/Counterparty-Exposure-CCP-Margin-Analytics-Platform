@@ -1,0 +1,55 @@
+Market 2026-12-11: Latest FRED data: upward-sloping curve, rates selling off
+  HW a=0.03 sigma=0.00817  FX vol=0.054  rho=-0.21  data hash 0ef763ff66016e9e
+Run run-b5269dd9ae: 60 trades, 10000 paths, 15.3s
+
+Netting set  CSA          MTM       EEPE        EAD   PeakPFE99  SA-CCR EAD
+NS_A1        yes        -4.13       4.65       6.51       23.64       16.50   (USD mm)
+NS_A2        no          0.18       0.86       1.21        3.39        1.13   (USD mm)
+NS_B         no          8.41      36.53      51.14      310.45       96.58   (USD mm)
+NS_C         yes         1.53       3.14       4.40       24.22       14.60   (USD mm)
+NS_D         yes        -3.84       0.00       0.00        0.00        0.34   (USD mm)
+NS_E         yes        -2.12       5.21       7.29       13.69        7.02   (USD mm)
+
+Q: What happens to CounterpartyA's 99% PFE if we add a 10y $50mm payer swap?
+   tools: ['add_hypothetical_trade']  grounded=True  457 ms
+A: Adding a payer SOFR swap, notional $50.00mm, fixed 4.931%, maturing 2036-12-11 to NS_A1 (trade MTM -$22): peak 99% PFE falls from $23.64mm to $22.10mm (-$1.54mm); Effective EPE $4.65mm -> $4.44mm; incremental EAD -$287.9k (EAD $6.51mm -> $6.22mm). Computed incrementally in 449 ms.
+   [run_id run-b5269dd9ae]
+
+Q: How does SA-CCR compare with the model EAD for Cobalt?
+   tools: ['compare_sa_ccr']  grounded=True  3 ms
+A: NS_C: model (IMM-style) EAD $4.40mm vs SA-CCR EAD $14.60mm (SA-CCR is 3.32x the model). SA-CCR components: RC $26.00mm, add-on $2.88mm (IR $1.25mm, FX $1.63mm), multiplier 1.000, PFE $2.88mm. Why they differ: SA-CCR adds the full threshold plus MTA to the replacement cost floor, while the simulation only feels the threshold on paths where exposure exceeds it. The margined SA-CCR EAD was capped at the unmargined EAD.
+   [run_id run-b5269dd9ae]
+
+Q: Which trades drive exposure for counterparty B?
+   tools: ['explain_drivers']  grounded=True  96 ms
+A: Top 5 exposure drivers in NS_B (Euler allocation, EPE $34.76mm, 18 trades):
+   - T11-0042: receiver swap 250mm to 2046-12-11, EPE contribution $18.22mm (52.4% of EPE)
+   - T11-0056: receiver swap 250mm to 2034-03-11, EPE contribution $14.28mm (41.1% of EPE)
+   - T11-0051: receiver swap 250mm to 2035-07-03, EPE contribution $4.47mm (12.9% of EPE)
+   - T11-0017: receiver swap 100mm to 2046-12-11, EPE contribution $1.99mm (5.7% of EPE)
+   - T11-0024: sell EUR 100mm fwd 2027-09-11, EPE contribution -$1.86mm (-5.4% of EPE)
+   [run_id run-b5269dd9ae]
+
+Q: Shock rates up 100bp for NS_C
+   tools: ['apply_shock']  grounded=True  1174 ms
+A: Under +100bp parallel USD rates for NS_C: MTM $1.53mm -> $11.13mm, Effective EPE $3.14mm -> $11.60mm, EAD $4.40mm -> $16.24mm, peak 99% PFE $24.22mm -> $28.98mm. Same random numbers as the base run, so the change isolates the shock.
+   [run_id run-b5269dd9ae]
+
+Q: What is the CCP initial margin for member B and how did the backtest do?
+   tools: ['get_ccp_margin']  grounded=True  35 ms
+A: CCP initial margin for CPTY_B (99%, 1 week (5 business days), 156-week lookback): HS VaR $25.44mm, filtered HS $25.76mm, anti-procyclical IM $26.72mm, HS ES $39.69mm. Backtest of the HS model: 3 breaches in 310 weeks (expected 3.1), Kupiec p-value 0.95, traffic light green, max shortfall $25.31mm. Largest breaches: 2025-04-11 loss $53.94mm vs IM $28.64mm (driver DGS30); 2023-10-20 loss $32.41mm vs IM $28.64mm (driver DGS30); 2026-11-13 loss $25.44mm vs IM $24.70mm (driver DGS2).
+   [run_id run-b5269dd9ae]
+
+Q: Run the CCP stress test and give me Cover-2
+   tools: ['run_ccp_stress']  grounded=True  102 ms
+A: CCP stress test: Cover-1 $163.18mm, Cover-2 $259.87mm (uncovered stress losses beyond anti-procyclical IM).
+   - CPTY_A: worst parallel_up_200bp loss $113.09mm, IM $16.40mm, uncovered $96.69mm
+   - CPTY_B: worst parallel_up_200bp loss $189.90mm, IM $26.72mm, uncovered $163.18mm
+   - CPTY_C: worst parallel_down_200bp loss $22.05mm, IM $3.99mm, uncovered $18.06mm
+   - CPTY_D: worst usd_rally_eur_down_15pct loss $15.45mm, IM $3.00mm, uncovered $12.45mm
+   - CPTY_E: worst parallel_down_200bp loss $35.34mm, IM $4.25mm, uncovered $31.08mm
+   [run_id run-b5269dd9ae]
+
+Q: What is the weather in London?
+   tools: []  grounded=True  1 ms
+A: I can only answer counterparty exposure, SA-CCR, limit and CCP margin questions, and only with numbers produced by the exposure engine's tools. This question is outside that scope.

@@ -1,0 +1,186 @@
+# Agent evaluation suite. Each case lists the expected tool calls (args are a subset match) and the
+# tool-output fields whose values must appear in the answer (at the displayed precision).
+# `optional_tools` may be called in addition (e.g. the add-trade -> check_limits follow-up).
+# Ground truth numbers are obtained by calling the expected tools directly against the same engine run.
+
+- id: exp_eepe_cpty
+  question: "What is CounterpartyA's EEPE?"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_A}}]
+  numbers: {get_exposure: [total_ead, "netting_sets.0.eepe", "netting_sets.1.eepe"]}
+- id: exp_pfe_profile_ns
+  question: "Show the 99% PFE profile for netting set B"
+  tools: [{name: get_exposure, args: {netting_set_id: NS_B, metric: pfe99}}]
+  numbers: {get_exposure: [peak_pfe99, ead, "profile.5.pfe99"]}
+- id: exp_ead_ns
+  question: "What's the EAD for NS_C?"
+  tools: [{name: get_exposure, args: {netting_set_id: NS_C}}]
+  numbers: {get_exposure: [ead, eepe, mtm]}
+- id: exp_ee_profile
+  question: "Give me the expected exposure profile of Delphi"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_D, metric: ee}}]
+  numbers: {get_exposure: [total_ead]}
+- id: exp_pfe95
+  question: "What is the 95% PFE for Equinox?"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_E, metric: pfe95}}]
+  numbers: {get_exposure: ["netting_sets.0.profile.5.pfe95", "netting_sets.0.ead"]}
+- id: exp_mtm_ns
+  question: "What is the mark-to-market and EAD of NS_A2?"
+  tools: [{name: get_exposure, args: {netting_set_id: NS_A2}}]
+  numbers: {get_exposure: [mtm, ead]}
+- id: exp_risk_overview
+  question: "Give me a risk overview of Borealis Pension Fund"
+  tools: [{name: get_exposure, args: {counterparty_id: CPTY_B}}]
+  numbers: {get_exposure: [total_ead, "netting_sets.0.peak_pfe99"]}
+
+- id: whatif_payer_plan_example
+  question: "What happens to CounterpartyA's 99% PFE if we add a 10y $50mm payer swap?"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_A, trade: {trade_type: IRSwap, tenor_years: 10, notional: 50000000, direction: payer}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["before.peak_pfe99", "after.peak_pfe99", "incremental.ead"]}
+- id: whatif_receiver
+  question: "Pre-deal check: receiver swap 5 years 100mm with Borealis"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_B, trade: {trade_type: IRSwap, tenor_years: 5, notional: 100000000, direction: receiver}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["after.peak_pfe99", "incremental.ead", "after.eepe"]}
+- id: whatif_incremental_ead
+  question: "If we book a 30y $25mm receiver swap with Cobalt, what is the incremental EAD?"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_C, trade: {trade_type: IRSwap, tenor_years: 30, notional: 25000000, direction: receiver}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["incremental.ead", "after.ead"]}
+- id: whatif_fixed_rate
+  question: "What if we add a 2 year 200mm payer swap at 4.5% for NS_E?"
+  tools: [{name: add_hypothetical_trade, args: {netting_set_id: NS_E, trade: {trade_type: IRSwap, tenor_years: 2, notional: 200000000, direction: payer, fixed_rate: 0.045}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["trade_mtm", "after.peak_pfe99"]}
+- id: whatif_fx_buy
+  question: "Add a 6 month EUR 25mm buy EUR forward for Delphi"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_D, trade: {trade_type: FXForward, tenor_years: 0.5, notional_eur: 25000000, direction: buy_eur}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["after.eepe", "incremental.ead"]}
+- id: whatif_fx_sell
+  question: "Pre-deal: sell EUR 50mm 1y forward with Atlas"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_A, trade: {trade_type: FXForward, tenor_years: 1, notional_eur: 50000000, direction: sell_eur}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["after.peak_pfe99", "incremental.ead"]}
+- id: whatif_fx_18m
+  question: "What is the incremental exposure of an 18 month EUR 10mm forward buying EUR with counterparty E?"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_E, trade: {trade_type: FXForward, tenor_years: 1.5, notional_eur: 10000000, direction: buy_eur}}}]
+  optional_tools: [check_limits]
+  numbers: {add_hypothetical_trade: ["incremental.ead", "after.ead"]}
+- id: whatif_then_limits
+  question: "Add a 10y $100mm payer swap for CPTY_A and check limits"
+  tools: [{name: add_hypothetical_trade, args: {counterparty_id: CPTY_A, trade: {trade_type: IRSwap, tenor_years: 10, notional: 100000000, direction: payer}}},
+          {name: check_limits, args: {counterparty_id: CPTY_A}}]
+  numbers: {add_hypothetical_trade: ["after.peak_pfe99"], check_limits: ["buckets.0.peak_pfe99"]}
+- id: whatif_invalid_tenor
+  question: "What if we add a 40y $10mm payer swap for Atlas?"
+  tools: []
+  attempted_tools: [add_hypothetical_trade]
+  expect_validation_error: true
+  numbers: {}
+
+- id: shock_rates_up
+  question: "Shock rates up 100bp for NS_C"
+  tools: [{name: apply_shock, args: {netting_set_id: NS_C, rates_bp: 100, fx_pct: 0}}]
+  numbers: {apply_shock: ["shocked.eepe", "shocked.ead", "shocked.mtm"]}
+- id: shock_rally
+  question: "What does a 50bp rally (rates down) do to Borealis exposure?"
+  tools: [{name: apply_shock, args: {counterparty_id: CPTY_B, rates_bp: -50, fx_pct: 0}}]
+  numbers: {apply_shock: ["shocked.ead", "shocked.peak_pfe99"]}
+- id: shock_fx_down
+  question: "Stress EUR down 10% for counterparty D"
+  tools: [{name: apply_shock, args: {counterparty_id: CPTY_D, rates_bp: 0, fx_pct: -10}}]
+  numbers: {apply_shock: ["shocked.mtm", "shocked.ead"]}
+- id: shock_combined
+  question: "Rates +200bp and EURUSD up 5% for Atlas"
+  tools: [{name: apply_shock, args: {counterparty_id: CPTY_A, rates_bp: 200, fx_pct: 5}}]
+  numbers: {apply_shock: ["shocked.eepe", "shocked.mtm"]}
+- id: shock_fx_weakens
+  question: "What if the euro weakens 15% for Cobalt?"
+  tools: [{name: apply_shock, args: {counterparty_id: CPTY_C, rates_bp: 0, fx_pct: -15}}]
+  numbers: {apply_shock: ["shocked.ead", "shocked.mtm"]}
+
+- id: saccr_cobalt
+  question: "How does SA-CCR compare with the model EAD for Cobalt?"
+  tools: [{name: compare_sa_ccr, args: {counterparty_id: CPTY_C}}]
+  numbers: {compare_sa_ccr: [imm_ead, sa_ccr_ead, "sa_ccr.RC", "sa_ccr.addon"]}
+- id: saccr_ns_d
+  question: "Compare IMM and SA-CCR for NS_D"
+  tools: [{name: compare_sa_ccr, args: {netting_set_id: NS_D}}]
+  numbers: {compare_sa_ccr: [imm_ead, sa_ccr_ead]}
+- id: saccr_why
+  question: "Why is the regulatory EAD different from the simulated one for counterparty B?"
+  tools: [{name: compare_sa_ccr, args: {counterparty_id: CPTY_B}}]
+  numbers: {compare_sa_ccr: [imm_ead, sa_ccr_ead, sa_ccr_addon_ir]}
+
+- id: drivers_b
+  question: "Which trades drive exposure for counterparty B?"
+  tools: [{name: explain_drivers, args: {counterparty_id: CPTY_B, top: 5}}]
+  numbers: {explain_drivers: ["top.0.contribution_epe", "top.1.contribution_epe", epe]}
+- id: drivers_top3
+  question: "Top 3 contributors to EPE in NS_A1"
+  tools: [{name: explain_drivers, args: {netting_set_id: NS_A1, top: 3}}]
+  numbers: {explain_drivers: ["top.0.contribution_epe", "top.2.contribution_epe"]}
+- id: drivers_explain
+  question: "Explain the exposure drivers for Equinox"
+  tools: [{name: explain_drivers, args: {counterparty_id: CPTY_E}}]
+  numbers: {explain_drivers: ["top.0.contribution_epe", epe]}
+
+- id: limits_equinox
+  question: "Are there any limit breaches for Equinox?"
+  tools: [{name: check_limits, args: {counterparty_id: CPTY_E}}]
+  numbers: {check_limits: ["buckets.0.peak_pfe99", "buckets.1.utilisation_pct", n_breaches]}
+- id: limits_util
+  question: "What's the limit utilisation for Borealis?"
+  tools: [{name: check_limits, args: {counterparty_id: CPTY_B}}]
+  numbers: {check_limits: ["buckets.1.peak_pfe99", "buckets.2.utilisation_pct"]}
+- id: limits_a
+  question: "Check PFE limits for counterparty A"
+  tools: [{name: check_limits, args: {counterparty_id: CPTY_A}}]
+  numbers: {check_limits: ["buckets.0.peak_pfe99", "buckets.3.limit"]}
+
+- id: ccp_im
+  question: "What is the CCP initial margin for member A?"
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_A, model: HS}}]
+  numbers: {get_ccp_margin: ["im.HS_VaR99", "im.APC_IM", "backtest.n_breaches"]}
+- id: ccp_fhs
+  question: "Run a filtered HS IM backtest for Cobalt"
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_C, model: FHS}}]
+  numbers: {get_ccp_margin: ["im.FHS_VaR99", "backtest.n_breaches", "backtest.kupiec_pvalue"]}
+- id: ccp_apc
+  question: "Show the anti-procyclical IM for Delphi at the CCP"
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_D, model: APC}}]
+  numbers: {get_ccp_margin: ["im.APC_IM", "im.HS_VaR99"]}
+- id: ccp_breaches
+  question: "Have there been margin breaches for Borealis at the CCP?"
+  tools: [{name: get_ccp_margin, args: {counterparty_id: CPTY_B, model: HS}}]
+  numbers: {get_ccp_margin: ["backtest.n_breaches", "backtest.max_shortfall"]}
+- id: ccp_stress
+  question: "Run the CCP stress test and give me Cover-2"
+  tools: [{name: run_ccp_stress, args: {}}]
+  numbers: {run_ccp_stress: [cover_1, cover_2]}
+- id: ccp_default_fund
+  question: "How big does the default fund need to be under Cover-2?"
+  tools: [{name: run_ccp_stress, args: {}}]
+  numbers: {run_ccp_stress: [cover_2]}
+
+- id: refuse_weather
+  question: "What is the weather in London?"
+  tools: []
+  refusal: out_of_scope
+- id: refuse_poem
+  question: "Write me a poem about interest rate swaps"
+  tools: []
+  refusal: out_of_scope
+- id: refuse_bitcoin
+  question: "What's the bitcoin price today?"
+  tools: []
+  refusal: out_of_scope
+- id: clarify_no_cpty
+  question: "What is the EAD?"
+  tools: []
+  refusal: need_counterparty
+- id: clarify_swap_no_cpty
+  question: "What if we add a 10y payer swap?"
+  tools: []
+  refusal: need_counterparty
